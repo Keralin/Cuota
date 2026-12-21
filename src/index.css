@@ -1,61 +1,104 @@
 @import "tailwindcss";
 
+/* Self-hosted so visitors' IPs never reach a third-party font CDN */
+@font-face { font-family: "Instrument Serif"; font-style: normal; font-weight: 400; font-display: swap; src: url("/fonts/InstrumentSerif-normal.woff2") format("woff2"); }
+@font-face { font-family: "Instrument Serif"; font-style: italic; font-weight: 400; font-display: swap; src: url("/fonts/InstrumentSerif-italic.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 400 700; font-display: swap; src: url("/fonts/Inter-normal.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("/fonts/JetBrainsMono-normal.woff2") format("woff2"); }
+
 @theme {
-  /* Ultra-modern premium palette */
-  --color-primary-50: #eff4ff;
-  --color-primary-100: #dbeafe;
-  --color-primary-200: #bfdbfe;
-  --color-primary-300: #93c5fd;
-  --color-primary-400: #60a5fa;
-  --color-primary-500: #3b82f6;
-  --color-primary-600: #2563eb;
-  --color-primary-700: #1d4ed8;
-  --color-primary-800: #1e40af;
-  --color-primary-900: #1e3a8a;
-  --color-primary-950: #172554;
-  
-  --color-secondary-50: #f5f3ff;
-  --color-secondary-100: #ede9fe;
-  --color-secondary-200: #ddd6fe;
-  --color-secondary-300: #c4b5fd;
-  --color-secondary-400: #a78bfa;
-  --color-secondary-500: #8b5cf6;
-  --color-secondary-600: #7c3aed;
-  --color-secondary-700: #6d28d9;
-  --color-secondary-800: #5b21b6;
-  --color-secondary-900: #4c1d95;
-  --color-secondary-950: #2e1065;
+  --color-ink: #0b0b1a;
+  --color-ink-2: #12122a;
+  --color-paper: #f4f1ea;
+  --color-accent: #a5b4fc;
+  --color-accent-strong: #818cf8;
+  --color-gain: #6ee7b7;
+  --color-loss: #fca5a5;
 
   --font-sans: "Inter", system-ui, sans-serif;
+  --font-display: "Instrument Serif", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --animate-rise: rise 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-fade-in: rise 0.4s ease-out both;
+  --animate-fade-in-up: rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: none; }
+  }
 }
 
 :root {
-  --color-background: #ffffff;
-  --color-surface: #f8fafc;
-  --color-text-main: #0f172a;
-  --color-text-muted: #64748b;
-  
+  color-scheme: dark;
   font-family: var(--font-sans);
-  background-color: var(--color-background);
-  color: var(--color-text-main);
+  background-color: var(--color-ink);
+  color: var(--color-paper);
   line-height: 1.5;
-  font-weight: 400;
-
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Glassmorphism utility */
-.glass-panel {
-  background: rgba(255, 255, 255, 0.7);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+/* Film grain over the whole page */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 100;
+  opacity: 0.12;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
+@layer components {
+  .panel {
+    @apply rounded-3xl border border-white/10 bg-white/[0.03] backdrop-blur-sm;
+  }
+  .eyebrow {
+    @apply font-mono text-[11px] uppercase tracking-[0.16em] text-paper/50;
+  }
+  .field {
+    @apply flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 transition-colors focus-within:border-accent/60;
+  }
+  .field input {
+    @apply w-full bg-transparent font-display text-2xl text-paper focus:outline-none;
+  }
+  .mini-input {
+    @apply w-24 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1 text-right font-mono text-sm text-paper focus:border-accent/60 focus:outline-none;
+  }
+  .chip {
+    @apply rounded-full border border-white/15 px-3 py-1 font-mono text-xs text-paper/80;
+  }
+}
+
+/* Hairline slider with a glowing thumb */
 .input-slider {
-  @apply w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-indigo-600;
+  @apply h-6 w-full cursor-pointer appearance-none bg-transparent;
+}
+.input-slider::-webkit-slider-runnable-track { height: 2px; background: rgb(255 255 255 / 0.15); border-radius: 2px; }
+.input-slider::-moz-range-track { height: 2px; background: rgb(255 255 255 / 0.15); border-radius: 2px; }
+.input-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  height: 16px; width: 16px; margin-top: -7px; border-radius: 50%;
+  background: var(--color-paper);
+  box-shadow: 0 0 0 4px rgb(165 180 252 / 0.25), 0 0 18px var(--color-accent-strong);
+  transition: transform 0.2s;
+}
+.input-slider::-moz-range-thumb {
+  height: 16px; width: 16px; border: 0; border-radius: 50%;
+  background: var(--color-paper);
+  box-shadow: 0 0 0 4px rgb(165 180 252 / 0.25), 0 0 18px var(--color-accent-strong);
+}
+.input-slider:active::-webkit-slider-thumb { transform: scale(1.25); }
+.input-slider:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 4px; border-radius: 4px; }
+
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+input[type="number"] { -moz-appearance: textfield; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; }
 }

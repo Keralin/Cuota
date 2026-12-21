@@ -1,25 +1,42 @@
-import { Home, PiggyBank, Calendar, Percent, CheckCircle, Circle, Plus, Trash2, TrendingUp, TrendingDown } from 'lucide-react';
+import { Check, Plus, Trash2, TrendingUp, TrendingDown } from 'lucide-react';
 import { calculateBonusProfitability } from '../utils/mortgageCalculations';
 import clsx from 'clsx';
 import { useLanguage } from '../i18n/LanguageContext';
+
+const SliderField = ({ label, unit, value, onChange, min, max, step }) => (
+  <div className="space-y-3">
+    <label className="eyebrow block">{label}</label>
+    <div className="field">
+      <input type="number" value={value} onChange={(e) => onChange(Number(e.target.value))} aria-label={label} />
+      <span className="font-mono text-xs text-paper/50">{unit}</span>
+    </div>
+    <input
+      type="range" min={min} max={max} step={step} value={value}
+      onChange={(e) => onChange(Number(e.target.value))}
+      aria-label={label}
+      className="input-slider"
+    />
+  </div>
+);
 
 const InputSection = ({ data, updateData, updateBonus, toggleBonus, addBonus, removeBonus, currentEffectiveRate, principal }) => {
   const { t, formatCurrency } = useLanguage();
 
   return (
-    <div className="bg-white rounded-3xl shadow-xl p-6 md:p-8 space-y-8 border border-slate-100">
-      
+    <div className="panel space-y-8 p-6 md:p-8">
+
       {/* Mortgage Type Tabs */}
-      <div className="bg-slate-100 p-1.5 rounded-2xl flex relative">
+      <div className="flex rounded-full border border-white/10 p-1">
         {['fixed', 'variable', 'mixed'].map((type) => (
           <button
             key={type}
             onClick={() => updateData('mortgageType', type)}
+            aria-pressed={data.mortgageType === type}
             className={clsx(
-              "flex-1 py-3 rounded-xl text-sm font-semibold transition-all duration-300 capitalize z-10",
-              data.mortgageType === type 
-                ? "bg-white text-indigo-600 shadow-md transform scale-[1.02]" 
-                : "text-slate-500 hover:text-indigo-500"
+              "flex-1 rounded-full py-2.5 text-sm font-medium transition-all duration-300",
+              data.mortgageType === type
+                ? "bg-paper text-ink shadow-[0_0_24px_rgba(165,180,252,.35)]"
+                : "text-paper/60 hover:text-paper"
             )}
           >
             {t(`type.${type}`)}
@@ -27,152 +44,71 @@ const InputSection = ({ data, updateData, updateBonus, toggleBonus, addBonus, re
         ))}
       </div>
 
-      {/* Property Price */}
-      <div className="space-y-4">
-        <label className="text-sm font-medium text-slate-600 block">{t('input.propertyPrice')}</label>
-        <div className="flex items-center gap-3 bg-slate-50 p-3 rounded-xl border border-slate-100">
-           <Home size={20} className="text-indigo-500" />
-           <input 
-              type="number" 
-              value={data.propertyPrice}
-              onChange={(e) => updateData('propertyPrice', Number(e.target.value))}
-              className="bg-transparent font-bold text-lg w-full focus:outline-none text-slate-800"
-           />
-           <span className="text-slate-400 font-medium">€</span>
-        </div>
-        <input 
-          type="range" 
-          min="50000" 
-          max="1000000" 
-          step="1000"
-          value={data.propertyPrice}
-          onChange={(e) => updateData('propertyPrice', Number(e.target.value))}
-          className="input-slider"
-        />
-      </div>
-
-      {/* Savings / Down Payment */}
-      <div className="space-y-4">
-        <label className="text-sm font-medium text-slate-600 block">{t('input.savings')}</label>
-        <div className="flex items-center gap-3 bg-slate-50 p-3 rounded-xl border border-slate-100">
-           <PiggyBank size={20} className="text-emerald-500" />
-           <input 
-              type="number" 
-              value={data.savings}
-              onChange={(e) => updateData('savings', Number(e.target.value))}
-              className="bg-transparent font-bold text-lg w-full focus:outline-none text-slate-800"
-           />
-           <span className="text-slate-400 font-medium">€</span>
-        </div>
-        <input 
-          type="range" 
-          min="0" 
-          max={data.propertyPrice * 0.8}
-          step="1000"
-          value={data.savings}
-          onChange={(e) => updateData('savings', Number(e.target.value))}
-          className="input-slider accent-emerald-500"
-        />
-      </div>
-
-      {/* Years */}
-      <div className="space-y-4">
-        <label className="text-sm font-medium text-slate-600 block">{t('input.years')}</label>
-        <div className="flex items-center gap-3 bg-slate-50 p-3 rounded-xl border border-slate-100">
-           <Calendar size={20} className="text-violet-500" />
-           <input 
-              type="number" 
-              value={data.years}
-              onChange={(e) => updateData('years', Number(e.target.value))}
-              className="bg-transparent font-bold text-lg w-full focus:outline-none text-slate-800"
-           />
-           <span className="text-slate-400 font-medium">{t('input.yearsUnit')}</span>
-        </div>
-        <input 
-          type="range" 
-          min="5" 
-          max="40" 
-          step="1"
-          value={data.years}
-          onChange={(e) => updateData('years', Number(e.target.value))}
-          className="input-slider accent-violet-500"
-        />
-      </div>
+      <SliderField
+        label={t('input.propertyPrice')} unit="€" value={data.propertyPrice}
+        onChange={(v) => updateData('propertyPrice', v)} min="50000" max="1000000" step="1000"
+      />
+      <SliderField
+        label={t('input.savings')} unit="€" value={data.savings}
+        onChange={(v) => updateData('savings', v)} min="0" max={data.propertyPrice * 0.8} step="1000"
+      />
+      <SliderField
+        label={t('input.years')} unit={t('input.yearsUnit')} value={data.years}
+        onChange={(v) => updateData('years', v)} min="5" max="40" step="1"
+      />
 
       {/* Fixed Period (Mixed Only) */}
       {data.mortgageType === 'mixed' && (
-        <div className="space-y-4 animate-fade-in">
-          <label className="text-sm font-medium text-slate-600 block">{t('input.fixedPeriod')}</label>
-          <div className="flex items-center gap-3 bg-indigo-50 p-3 rounded-xl border border-indigo-100">
-             <Calendar size={20} className="text-indigo-500" />
-             <input 
-                type="number" 
-                value={data.fixedYears}
-                onChange={(e) => updateData('fixedYears', Number(e.target.value))}
-                className="bg-transparent font-bold text-lg w-full focus:outline-none text-slate-800"
-             />
-             <span className="text-slate-400 font-medium">{t('input.fixedYearsUnit')}</span>
-          </div>
-          <input 
-            type="range" 
-            min="1" 
-            max={data.years - 1} // Can't be more than total years
-            step="1"
-            value={data.fixedYears}
-            onChange={(e) => updateData('fixedYears', Number(e.target.value))}
-            className="input-slider accent-indigo-500"
+        <div className="animate-fade-in">
+          <SliderField
+            label={t('input.fixedPeriod')} unit={t('input.fixedYearsUnit')} value={data.fixedYears}
+            onChange={(v) => updateData('fixedYears', v)} min="1" max={data.years - 1} step="1"
           />
         </div>
       )}
 
       {/* Interest Rate Inputs */}
-      <div className="bg-slate-50 p-5 rounded-2xl border border-slate-100 space-y-4">
-        <div className="flex items-center gap-2 mb-2">
-          <Percent size={18} className="text-amber-500" />
-          <span className="font-semibold text-slate-700">{t('input.interest')}</span>
-        </div>
-        
-        {/* Fixed Part Input */}
+      <div className="space-y-4 rounded-2xl border border-white/10 p-5">
+        <span className="eyebrow block">{t('input.interest')}</span>
+
         {(data.mortgageType === 'fixed' || data.mortgageType === 'mixed') && (
-           <div className="flex justify-between items-center">
-             <label className="text-sm text-slate-500">
+           <div className="flex items-center justify-between">
+             <label className="text-sm text-paper/70">
                 {data.mortgageType === 'mixed' ? t('input.fixedRateInitial') : t('input.fixedRate')}
              </label>
-             <input 
+             <input
                type="number" step="0.05" value={data.baseRateFixed}
                onChange={(e) => updateData('baseRateFixed', Number(e.target.value))}
-               className="w-24 text-right bg-white border border-slate-200 rounded-lg px-3 py-1 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+               className="mini-input"
              />
            </div>
         )}
 
-        {/* Separator for Mixed */}
-        {data.mortgageType === 'mixed' && <hr className="border-slate-200" />}
+        {data.mortgageType === 'mixed' && <hr className="border-white/10" />}
 
-        {/* Variable Part Input */}
         {(data.mortgageType === 'variable' || data.mortgageType === 'mixed') && (
-           <div className="space-y-2">
+           <div className="space-y-3">
              {data.mortgageType === 'mixed' && (
-                <label className="text-xs font-bold text-slate-400 uppercase tracking-wide block">{t('input.variableRest')}</label>
+                <label className="eyebrow block">{t('input.variableRest')}</label>
              )}
-             <div className="flex justify-between items-center">
-               <label className="text-sm text-slate-500">{t('input.euribor')}</label>
-               <input 
+             <div className="flex items-center justify-between">
+               <label className="text-sm text-paper/70">{t('input.euribor')}</label>
+               <input
                  type="number" step="0.05" value={data.euribor}
                  onChange={(e) => updateData('euribor', Number(e.target.value))}
-                 className="w-24 text-right bg-white border border-slate-200 rounded-lg px-3 py-1"
+                 className="mini-input"
                />
              </div>
-             <div className="flex justify-between items-center">
-               <label className="text-sm text-slate-500">{t('input.spread')}</label>
-               <input 
+             <div className="flex items-center justify-between">
+               <label className="text-sm text-paper/70">{t('input.spread')}</label>
+               <input
                  type="number" step="0.05" value={data.baseRateVarSpread}
                  onChange={(e) => updateData('baseRateVarSpread', Number(e.target.value))}
-                 className="w-24 text-right bg-white border border-slate-200 rounded-lg px-3 py-1"
+                 className="mini-input"
                />
              </div>
-             <div className="text-right text-xs text-slate-400">
-               {t('input.totalVariable')}: <span className="font-bold">{(data.euribor + data.baseRateVarSpread).toFixed(2)}%</span>
+             <div className="text-right font-mono text-xs text-paper/50">
+               {t('input.totalVariable')}: <span className="text-accent">{(data.euribor + data.baseRateVarSpread).toFixed(2)}%</span>
              </div>
            </div>
         )}
@@ -180,92 +116,93 @@ const InputSection = ({ data, updateData, updateBonus, toggleBonus, addBonus, re
 
       {/* Editable Bonuses */}
       <div className="space-y-4">
-        <div className="flex justify-between items-center">
-          <h3 className="text-sm font-bold text-slate-400 uppercase tracking-wider">{t('input.bonuses')}</h3>
-          <button 
+        <div className="flex items-center justify-between">
+          <h3 className="eyebrow">{t('input.bonuses')}</h3>
+          <button
             onClick={addBonus}
-            className="text-xs flex items-center gap-1 text-indigo-600 font-medium hover:bg-indigo-50 px-2 py-1 rounded-lg transition-colors"
+            className="flex items-center gap-1 rounded-full border border-white/15 px-3 py-1 text-xs text-paper/80 transition-colors hover:border-accent hover:text-accent"
           >
             <Plus size={14} /> {t('input.addBonus')}
           </button>
         </div>
-        
+
         <div className="space-y-3">
           {data.bonuses.map((bonus, index) => {
-            // Profitability Check
-            // Base rate for comparison is Current Effeective Rate + This Bonus Discount (to see what happens if we remove it) 
-            // OR Base Rate - (Other Bonuses). 
-            // Simpson's paradox avoidance: Let's calculate profitability based on the "marginal gain" of adding this bonus.
-            // Effective Rate WITHOUT this bonus = currentEffectiveRate + (bonus.checked ? bonus.discount : 0)
+            // Marginal gain of this bonus: compare against the rate without it
             const rateWithoutThis = currentEffectiveRate + (bonus.checked ? bonus.discount : 0);
-            
+
             const analysis = calculateBonusProfitability({
               principal,
               years: data.years,
-              baseRate: rateWithoutThis, 
+              baseRate: rateWithoutThis,
               bonusDiscount: bonus.discount,
               annualCost: bonus.cost
             });
 
             return (
-              <div 
+              <div
                 key={bonus.id}
                 className={clsx(
-                  "p-3 rounded-xl border transition-all space-y-3 relative group",
-                  bonus.checked ? "bg-indigo-50/50 border-indigo-200" : "bg-white border-slate-100"
+                  "group relative space-y-3 rounded-2xl border p-3 transition-all",
+                  bonus.checked ? "border-accent/40 bg-accent/[0.06]" : "border-white/10"
                 )}
               >
-                {/* Header: Checkbox + Name + Delete */}
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3 flex-1">
-                    <button onClick={() => toggleBonus(index)} className={clsx("transition-colors", bonus.checked ? "text-indigo-600" : "text-slate-300")}>
-                      {bonus.checked ? <CheckCircle size={20} className="fill-indigo-100" /> : <Circle size={20} />}
+                  <div className="flex flex-1 items-center gap-3">
+                    <button
+                      onClick={() => toggleBonus(index)}
+                      aria-pressed={bonus.checked}
+                      aria-label={bonus.name ?? t(`bonus.${bonus.id}`)}
+                      className={clsx(
+                        "grid h-5 w-5 place-items-center rounded-full border transition-colors",
+                        bonus.checked ? "border-accent bg-accent text-ink" : "border-white/30"
+                      )}
+                    >
+                      {bonus.checked && <Check size={12} strokeWidth={3} />}
                     </button>
-                    <input 
-                      type="text" 
+                    <input
+                      type="text"
                       value={bonus.name ?? t(`bonus.${bonus.id}`)}
                       onChange={(e) => updateBonus(index, 'name', e.target.value)}
-                      className="bg-transparent text-sm font-medium text-slate-700 w-full focus:outline-none"
+                      className="w-full bg-transparent text-sm font-medium text-paper focus:outline-none"
                     />
                   </div>
                   {!bonus.isDefault && (
-                    <button onClick={() => removeBonus(index)} className="text-slate-300 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <button onClick={() => removeBonus(index)} aria-label={t('action.delete')} className="text-paper/30 opacity-0 transition-opacity group-hover:opacity-100 hover:text-loss focus:opacity-100">
                       <Trash2 size={16} />
                     </button>
                   )}
                 </div>
 
-                {/* Inputs: Discount & Cost */}
                 {bonus.checked && (
                   <div className={clsx("grid gap-3 pl-8", bonus.id === 'payroll' ? "grid-cols-1" : "grid-cols-2")}>
                      <div>
-                       <label className="text-[10px] text-slate-400 uppercase tracking-wide font-semibold block mb-1">{t('input.discount')}</label>
-                       <input 
+                       <label className="eyebrow mb-1 block !text-[10px]">{t('input.discount')}</label>
+                       <input
                           type="number" step="0.05"
                           value={bonus.discount}
                           onChange={(e) => updateBonus(index, 'discount', Number(e.target.value))}
-                          className="w-full text-sm bg-white border border-slate-200 rounded px-2 py-1 text-emerald-600 font-bold"
+                          className="mini-input w-full text-left !text-gain"
                        />
                      </div>
                      {bonus.id !== 'payroll' && (
                        <div>
-                         <label className="text-[10px] text-slate-400 uppercase tracking-wide font-semibold block mb-1">{t('input.annualCost')}</label>
-                         <input 
+                         <label className="eyebrow mb-1 block !text-[10px]">{t('input.annualCost')}</label>
+                         <input
                             type="number" step="10"
                             value={bonus.cost}
                             onChange={(e) => updateBonus(index, 'cost', Number(e.target.value))}
-                            className="w-full text-sm bg-white border border-slate-200 rounded px-2 py-1 text-slate-600"
+                            className="mini-input w-full text-left"
                          />
                        </div>
                      )}
                   </div>
                 )}
 
-                {/* Profitability Badge */}
                 {bonus.checked && bonus.id !== 'payroll' && (
                   <div className={clsx(
-                    "ml-8 text-xs p-2 rounded-lg flex items-center gap-2",
-                    analysis.isProfitable ? "bg-emerald-100 text-emerald-800" : "bg-red-50 text-red-700"
+                    "ml-8 flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs",
+                    analysis.isProfitable ? "bg-gain/10 text-gain" : "bg-loss/10 text-loss"
                   )}>
                     {analysis.isProfitable ? <TrendingUp size={14} /> : <TrendingDown size={14} />}
                     <span className="font-medium">

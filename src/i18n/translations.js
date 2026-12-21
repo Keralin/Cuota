@@ -1,6 +1,7 @@
 export const translations = {
   es: {
     'meta.title': 'Cuota - Simulador de Hipoteca',
+    'hero.eyebrow': 'Simulador de hipoteca',
     'hero.title': 'Calcula tu hipoteca',
     'hero.titleAccent': 'sin letra pequeña',
     'hero.subtitle': 'Sin registro. Sin datos personales. Simula tu cuota hipotecaria con todos los gastos e impuestos detallados al instante.',
@@ -43,7 +44,9 @@ export const translations = {
     'results.monthly': 'Tu cuota mensual',
     'results.apr': 'TAE estimado',
     'results.tin': 'TIN',
+    'results.perMonth': '€/mes',
     'results.save': 'Guardar',
+    'action.delete': 'Eliminar',
     'results.totalRepay': 'Total a devolver',
     'results.expensesBreakdown': 'Desglose de gastos',
     'results.itp': 'Impuestos (ITP)',
@@ -76,6 +79,7 @@ export const translations = {
   },
   en: {
     'meta.title': 'Cuota - Mortgage Calculator',
+    'hero.eyebrow': 'Mortgage calculator',
     'hero.title': 'Calculate your mortgage',
     'hero.titleAccent': 'no fine print',
     'hero.subtitle': 'No sign-up. No personal data. Simulate your mortgage payment with every expense and tax broken down instantly.',
@@ -118,7 +122,9 @@ export const translations = {
     'results.monthly': 'Your monthly payment',
     'results.apr': 'Estimated APR',
     'results.tin': 'Nominal rate',
+    'results.perMonth': '€/mo',
     'results.save': 'Save',
+    'action.delete': 'Delete',
     'results.totalRepay': 'Total to repay',
     'results.expensesBreakdown': 'Expense breakdown',
     'results.itp': 'Transfer tax (ITP)',
