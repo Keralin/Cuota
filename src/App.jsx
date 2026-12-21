@@ -1,6 +1,6 @@
 import React from 'react';
 import MortageCalculator from './components/Calculator';
-import { Calculator, Github } from 'lucide-react';
+import { Github } from 'lucide-react';
 import clsx from 'clsx';
 import { useLanguage } from './i18n/LanguageContext';
 
@@ -8,78 +8,70 @@ function App() {
   const { lang, setLang, t } = useLanguage();
 
   return (
-    <div className="min-h-screen bg-slate-50 font-sans text-slate-900 selection:bg-indigo-100 selection:text-indigo-900">
-      
-      {/* Header */}
-      <header className="bg-white/80 backdrop-blur-md sticky top-0 z-50 border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="bg-indigo-600 p-2 rounded-lg text-white">
-              <Calculator size={24} />
-            </div>
-            <span className="text-xl font-bold tracking-tight text-slate-800">
-              Cuo<span className="text-indigo-600">ta</span>
-            </span>
-          </div>
-          <div className="flex items-center gap-4">
-          <div role="group" aria-label={t('lang.switch')} className="flex bg-slate-100 p-1 rounded-lg text-xs font-semibold">
-            {['es', 'en'].map((code) => (
-              <button
-                key={code}
-                onClick={() => setLang(code)}
-                aria-pressed={lang === code}
-                className={clsx(
-                  "px-2.5 py-1 rounded-md uppercase transition-colors",
-                  lang === code ? "bg-white text-indigo-600 shadow-sm" : "text-slate-500 hover:text-indigo-500"
-                )}
-              >
-                {code}
-              </button>
-            ))}
-          </div>
-          <a
-            href="https://github.com/Keralin/cuota"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-indigo-600 transition-colors"
-          >
-            <Github size={20} />
-            <span className="hidden sm:inline">GitHub</span>
+    <div className="relative min-h-screen overflow-x-hidden bg-ink font-sans text-paper selection:bg-accent/30 selection:text-paper">
+      {/* Ambient glow + grid behind the hero */}
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[900px]">
+        <div className="absolute -top-40 right-[-10%] h-[640px] w-[640px] rounded-full bg-indigo-500/30 blur-[140px]" />
+        <div className="absolute top-80 left-[-15%] h-[520px] w-[520px] rounded-full bg-violet-600/20 blur-[140px]" />
+        <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,.04)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.04)_1px,transparent_1px)] bg-[size:56px_56px] [mask-image:linear-gradient(to_bottom,#000,transparent)]" />
+      </div>
+
+      <header className="relative z-50">
+        <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-5 md:px-8">
+          <a href="/" className="flex items-center gap-3 font-mono text-sm uppercase tracking-[0.16em]">
+            <span className="h-2.5 w-2.5 rounded-full bg-accent shadow-[0_0_16px_var(--color-accent-strong)]" />
+            Cuota
           </a>
+          <div className="flex items-center gap-5">
+            <div role="group" aria-label={t('lang.switch')} className="flex rounded-full border border-white/10 p-1 font-mono text-xs">
+              {['es', 'en'].map((code) => (
+                <button
+                  key={code}
+                  onClick={() => setLang(code)}
+                  aria-pressed={lang === code}
+                  className={clsx(
+                    "rounded-full px-3 py-1 uppercase transition-colors",
+                    lang === code ? "bg-paper text-ink" : "text-paper/60 hover:text-paper"
+                  )}
+                >
+                  {code}
+                </button>
+              ))}
+            </div>
+            <a
+              href="https://github.com/Keralin/cuota"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.16em] text-paper/60 transition-colors hover:text-paper"
+            >
+              <Github size={18} />
+              <span className="hidden sm:inline">GitHub</span>
+            </a>
           </div>
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="pb-20">
-        <div className="bg-indigo-900 text-white py-12 md:py-16 relative overflow-hidden">
-          <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1560518883-ce09059eeffa?ixlib=rb-4.0.3&auto=format&fit=crop&w=2000&q=80')] bg-cover bg-center opacity-10 mix-blend-overlay"></div>
-          <div className="absolute inset-0 bg-gradient-to-b from-transparent to-slate-50/10"></div>
-          <div className="max-w-7xl mx-auto px-4 relative z-10 text-center">
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight mb-6">
-              {t('hero.title')} <br className="hidden md:block" />
-              <span className="text-indigo-300">{t('hero.titleAccent')}</span>
-            </h1>
-            <p className="text-lg md:text-xl text-indigo-100 max-w-2xl mx-auto leading-relaxed">
-              {t('hero.subtitle')}
-            </p>
-          </div>
-        </div>
+      <main className="relative z-10 pb-24">
+        <section className="mx-auto max-w-7xl px-5 pt-12 pb-16 md:px-8 md:pt-20 md:pb-24">
+          <p className="eyebrow animate-rise">{t('hero.eyebrow')}</p>
+          <h1 className="mt-6 max-w-5xl font-display text-6xl leading-[0.92] tracking-tight animate-rise [animation-delay:80ms] md:text-8xl lg:text-[8.5rem]">
+            {t('hero.title')}, <br />
+            <em className="text-accent">{t('hero.titleAccent')}.</em>
+          </h1>
+          <p className="mt-8 max-w-xl text-lg leading-relaxed text-paper/65 animate-rise [animation-delay:160ms] md:text-xl">
+            {t('hero.subtitle')}
+          </p>
+        </section>
 
-        <div className="-mt-12 relative z-20">
+        <div className="animate-rise [animation-delay:240ms]">
           <MortageCalculator />
         </div>
       </main>
 
-      {/* Footer */}
-      <footer className="bg-white border-t border-slate-200 py-12">
-        <div className="max-w-7xl mx-auto px-4 text-center">
-          <p className="text-slate-400 text-sm">
-            © {new Date().getFullYear()} Cuota.
-          </p>
-          <p className="text-slate-400 text-sm mt-2">
-            {t('footer.love')}
-          </p>
+      <footer className="relative z-10 border-t border-white/10">
+        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-5 py-10 font-mono text-xs uppercase tracking-[0.16em] text-paper/40 md:flex-row md:justify-between md:px-8">
+          <p>© {new Date().getFullYear()} Cuota</p>
+          <p>{t('footer.love')}</p>
         </div>
       </footer>
     </div>

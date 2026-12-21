@@ -114,11 +114,11 @@ const MortageCalculator = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-4 md:py-6 space-y-8">
+    <div className="mx-auto max-w-7xl space-y-8 px-5 md:px-8">
       
       {/* Calculator */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
-        <div className="lg:col-span-4 xl:col-span-4 space-y-6">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
+        <div className="lg:col-span-5 xl:col-span-4 space-y-6">
           <InputSection 
             data={data} 
             updateData={updateData} 
@@ -130,7 +130,7 @@ const MortageCalculator = () => {
             principal={results ? results.principal : 0}
           />
         </div>
-        <div className="lg:col-span-8 xl:col-span-8 space-y-6">
+        <div className="lg:col-span-7 xl:col-span-8 space-y-6">
            {results && (
              <ResultsSection 
                results={results} 

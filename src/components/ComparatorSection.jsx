@@ -28,16 +28,16 @@ const ComparatorSection = ({ savedOffers, removeOffer }) => {
   const minRate = Math.min(...savedOffers.map(o => o.results.effectiveRate));
 
   return (
-    <div className="bg-white rounded-3xl shadow-xl p-6 md:p-8 space-y-6 border border-slate-100 overflow-hidden">
-      <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-        <Award className="text-indigo-500" />
+    <div className="panel space-y-6 overflow-hidden p-6 md:p-8">
+      <h3 className="eyebrow flex items-center gap-2">
+        <Award size={14} className="text-accent" />
         {t('compare.title')}
       </h3>
 
       <div className="overflow-x-auto">
         <table className="w-full text-sm text-left">
           <thead>
-            <tr className="border-b border-slate-100 text-slate-400 uppercase tracking-wider text-xs">
+            <tr className="border-b border-white/10 font-mono text-[11px] uppercase tracking-[0.16em] text-paper/50">
               <th className="py-4 px-4 font-semibold">{t('compare.offer')}</th>
               <th className="py-4 px-4 font-semibold">{t('compare.type')}</th>
               <th className="py-4 px-4 font-semibold text-right">{t('compare.monthly')}</th>
@@ -47,7 +47,7 @@ const ComparatorSection = ({ savedOffers, removeOffer }) => {
               <th className="py-4 px-4"></th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-50">
+          <tbody className="divide-y divide-white/5">
             {savedOffers.map((offer) => {
                const payment = offer.results.monthlyPayment;
                // Average rate if mixed? No, initial effective rate is standard to show, maybe show both?
@@ -63,45 +63,46 @@ const ComparatorSection = ({ savedOffers, removeOffer }) => {
                // const isBestRate = rate === minRate; // Not as relevant if we have Best Option
 
                return (
-                 <tr key={offer.id} className={clsx("hover:bg-slate-50/80 transition-colors border-l-4", isBestOption ? "border-emerald-500 bg-emerald-50/30" : "border-transparent")}>
+                 <tr key={offer.id} className={clsx("border-l-2 transition-colors hover:bg-white/[0.03]", isBestOption ? "border-gain bg-gain/[0.05]" : "border-transparent")}>
                    <td className="py-4 px-4">
-                      <div className="font-bold text-slate-700">{offer.name}</div>
+                      <div className="font-display text-xl">{offer.name}</div>
                       {isBestOption && (
-                        <span className="inline-block mt-1 text-[10px] font-bold uppercase tracking-wider text-emerald-600 bg-emerald-100 px-2 py-0.5 rounded-full">
+                        <span className="inline-block mt-1 rounded-full border border-gain/40 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-gain">
                           {t('compare.best')}
                         </span>
                       )}
                    </td>
-                   <td className="py-4 px-4 capitalize text-slate-500">{t(`type.${offer.data.mortgageType}`)}</td>
+                   <td className="py-4 px-4 text-paper/60">{t(`type.${offer.data.mortgageType}`)}</td>
                    
                    <td className="py-4 px-4 text-right">
-                     <div className={clsx("inline-flex flex-col items-end", isBestPayment && "text-indigo-600 font-bold")}>
+                     <div className={clsx("inline-flex flex-col items-end", "font-mono", isBestPayment && "text-accent")}>
                         {formatCurrency(payment)}
-                        {isBestPayment && <span className="text-[10px] bg-indigo-100 px-1.5 rounded text-indigo-700 mt-0.5">{t('compare.lowestPayment')}</span>}
+                        {isBestPayment && <span className="mt-1 rounded-full border border-accent/40 px-2 font-mono text-[10px] text-accent">{t('compare.lowestPayment')}</span>}
                      </div>
                    </td>
 
-                   <td className="py-4 px-4 text-right font-medium text-slate-600">
+                   <td className="py-4 px-4 text-right font-mono text-paper/70">
                         {rate.toFixed(2)}%
                    </td>
 
                    <td className="py-4 px-4 text-right">
-                      <div className={clsx("font-medium", isBestOption ? "text-emerald-700" : "text-slate-600")}>
+                      <div className={clsx("font-mono", isBestOption ? "text-gain" : "text-paper/80")}>
                         {formatCurrency(loanTotal)}
                       </div>
-                      <div className="text-[10px] text-slate-400">
+                      <div className="font-mono text-[10px] text-paper/40">
                         {t('compare.withExpenses', { amount: formatCurrency(globalTotal) })}
                       </div>
                    </td>
 
-                   <td className="py-4 px-4 text-right hidden md:table-cell text-slate-500">
+                   <td className="hidden py-4 px-4 text-right font-mono text-paper/60 md:table-cell">
                       {formatCurrency(offer.results.expenses.total)}
                    </td>
 
                    <td className="py-4 px-4 text-right">
                      <button 
                        onClick={() => removeOffer(offer.id)}
-                       className="p-2 hover:bg-red-50 text-slate-300 hover:text-red-500 rounded-lg transition-colors"
+                       aria-label={t('action.delete')}
+                       className="rounded-lg p-2 text-paper/30 transition-colors hover:bg-loss/10 hover:text-loss"
                      >
                        <Trash2 size={16} />
                      </button>

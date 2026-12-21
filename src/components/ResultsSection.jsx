@@ -1,260 +1,215 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, BarElement, Title, Tooltip, Legend, Filler } from 'chart.js';
 import { Line, Bar } from 'react-chartjs-2';
-import clsx from 'clsx';
-import { ArrowDownCircle, Banknote, Building2, Landmark, FileText, Briefcase, Save } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import ComparatorSection from './ComparatorSection';
 import { useLanguage } from '../i18n/LanguageContext';
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, BarElement, Title, Tooltip, Legend, Filler);
 
+ChartJS.defaults.color = 'rgba(244, 241, 234, 0.5)';
+ChartJS.defaults.font.family = '"JetBrains Mono", ui-monospace, monospace';
+ChartJS.defaults.font.size = 11;
+
+const GRID = 'rgba(255, 255, 255, 0.06)';
+const ACCENT = '#a5b4fc';
+
+const tooltip = (formatCurrency) => ({
+  mode: 'index',
+  intersect: false,
+  backgroundColor: '#12122a',
+  borderColor: 'rgba(255,255,255,.12)',
+  borderWidth: 1,
+  padding: 12,
+  titleColor: '#f4f1ea',
+  bodyColor: 'rgba(244,241,234,.75)',
+  callbacks: { label: (ctx) => `${ctx.dataset.label}: ${formatCurrency(ctx.raw)}` },
+});
+
+// Eases the displayed value toward the target so slider changes feel physical
+const useCountUp = (target, duration = 450) => {
+  const [value, setValue] = useState(target);
+  const from = useRef(target);
+
+  useEffect(() => {
+    const ms = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : duration;
+    const start = performance.now();
+    const origin = from.current;
+    let raf;
+    const tick = (now) => {
+      const p = ms ? Math.min((now - start) / ms, 1) : 1;
+      const v = origin + (target - origin) * (1 - Math.pow(1 - p, 3));
+      from.current = v;
+      setValue(v);
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, duration]);
+
+  return value;
+};
+
 const ResultsSection = ({ results, data, saveOffer, savedOffers, removeOffer }) => {
   const { t, formatCurrency } = useLanguage();
+  const monthly = useCountUp(results.monthlyPayment);
 
+  const chartData = useMemo(() => ({
+    labels: results.schedule.map(y => t('chart.year', { n: y.year })),
+    datasets: [{
+      label: t('chart.outstanding'),
+      data: results.schedule.map(y => y.remainingBalance),
+      borderColor: ACCENT,
+      borderWidth: 2,
+      pointRadius: 0,
+      pointHoverRadius: 5,
+      pointHoverBackgroundColor: '#f4f1ea',
+      backgroundColor: (ctx) => {
+        const { chart } = ctx;
+        if (!chart.chartArea) return 'rgba(165,180,252,.1)';
+        const g = chart.ctx.createLinearGradient(0, chart.chartArea.top, 0, chart.chartArea.bottom);
+        g.addColorStop(0, 'rgba(129,140,248,.4)');
+        g.addColorStop(1, 'rgba(129,140,248,0)');
+        return g;
+      },
+      fill: true,
+      tension: 0.4,
+    }],
+  }), [results.schedule, t]);
 
-  // Prepare chart data
-  const chartData = useMemo(() => {
-    const labels = results.schedule.map(y => t('chart.year', { n: y.year }));
-    const remainingBalance = results.schedule.map(y => y.remainingBalance);
-    
-    return {
-      labels,
-      datasets: [
-        {
-          label: t('chart.outstanding'),
-          data: remainingBalance,
-          borderColor: 'rgb(99, 102, 241)', // Indigo 500
-          backgroundColor: 'rgba(99, 102, 241, 0.1)',
-          fill: true,
-          tension: 0.4,
-        },
-      ],
-    };
-  }, [results.schedule, t]);
-
-  // Stacked Bar Data (Amortization Breakdown)
-  const breakdownData = useMemo(() => {
-    // Aggregate by year is already done in schedule
-    const labels = results.schedule.map(y => t('chart.year', { n: y.year }));
-    const interest = results.schedule.map(y => y.interest);
-    const principal = results.schedule.map(y => y.principal);
-
-    return {
-      labels,
-      datasets: [
-        {
-          label: t('chart.interest'),
-          data: interest,
-          backgroundColor: 'rgba(239, 68, 68, 0.7)', // Red 500
-          stack: 'Stack 0',
-        },
-        {
-          label: t('chart.principal'),
-          data: principal,
-          backgroundColor: 'rgba(16, 185, 129, 0.7)', // Emerald 500
-          stack: 'Stack 0',
-        },
-      ]
-    };
-  }, [results.schedule, t]);
+  const breakdownData = useMemo(() => ({
+    labels: results.schedule.map(y => t('chart.year', { n: y.year })),
+    datasets: [
+      { label: t('chart.interest'), data: results.schedule.map(y => y.interest), backgroundColor: 'rgba(252,165,165,.75)', stack: 's', borderRadius: 2 },
+      { label: t('chart.principal'), data: results.schedule.map(y => y.principal), backgroundColor: 'rgba(165,180,252,.85)', stack: 's', borderRadius: 2 },
+    ],
+  }), [results.schedule, t]);
 
   const chartOptions = {
     responsive: true,
-    plugins: {
-      legend: { display: false },
-      tooltip: { 
-        mode: 'index', 
-        intersect: false,
-        callbacks: {
-          label: (ctx) => `${ctx.dataset.label}: ${formatCurrency(ctx.raw)}`
-        }
-      },
-    },
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false }, tooltip: tooltip(formatCurrency) },
     scales: {
-      x: { grid: { display: false }, ticks: { maxTicksLimit: 6 } },
-      y: { grid: { color: '#f1f5f9' }, ticks: { callback: (val) => `${val / 1000}k` } }
+      x: { grid: { display: false }, border: { display: false }, ticks: { maxTicksLimit: 6 } },
+      y: { grid: { color: GRID }, border: { display: false }, ticks: { callback: (val) => `${val / 1000}k` } },
     },
-    interaction: {
-      mode: 'nearest',
-      axis: 'x',
-      intersect: false
-    }
+    interaction: { mode: 'nearest', axis: 'x', intersect: false },
   };
 
   const barOptions = {
     responsive: true,
+    maintainAspectRatio: false,
     plugins: {
-      legend: { position: 'top' },
-      tooltip: {
-        mode: 'index',
-        intersect: false,
-        callbacks: {
-          label: (ctx) => `${ctx.dataset.label}: ${formatCurrency(ctx.raw)}`
-        }
-      }
+      legend: { position: 'top', align: 'end', labels: { boxWidth: 8, boxHeight: 8, usePointStyle: true, pointStyle: 'circle' } },
+      tooltip: tooltip(formatCurrency),
     },
     scales: {
-      x: { 
-        stacked: true, 
-        grid: { display: false },
-        ticks: { maxTicksLimit: 10 }
-      },
-      y: { 
-        stacked: true,
-        grid: { color: '#f1f5f9' },
-        ticks: { maxTicksLimit: 6, callback: (val) => `${val / 1000}k` }
-      }
-    }
+      x: { stacked: true, grid: { display: false }, border: { display: false }, ticks: { maxTicksLimit: 10 } },
+      y: { stacked: true, grid: { color: GRID }, border: { display: false }, ticks: { maxTicksLimit: 6, callback: (val) => `${val / 1000}k` } },
+    },
   };
 
+  const expenses = [
+    [t('results.itp'), results.expenses.itp],
+    [t('results.notary'), results.expenses.notary],
+    [t('results.registry'), results.expenses.registry],
+    [t('results.management'), results.expenses.management],
+  ];
+
   return (
-    <div className="space-y-8">
-      {/* Main Result Card */}
-      <div className="bg-indigo-600 rounded-3xl p-8 text-white shadow-xl shadow-indigo-200 relative overflow-hidden">
-        <div className="absolute top-0 right-0 p-32 bg-white opacity-5 rounded-full blur-3xl transform translate-x-1/2 -translate-y-1/2"></div>
-        <div className="relative z-10 flex flex-col md:flex-row justify-between items-end gap-6">
+    <div className="space-y-6">
+      {/* Main Result */}
+      <div className="panel relative overflow-hidden p-8 md:p-10">
+        <div aria-hidden className="absolute -top-24 -right-24 h-72 w-72 rounded-full bg-indigo-500/30 blur-3xl" />
+        <div className="relative flex flex-col justify-between gap-8 md:flex-row md:items-end">
           <div>
-            <div className="flex items-center justify-between mb-1">
-               <p className="text-indigo-200 font-medium uppercase tracking-wide text-sm">{t('results.monthly')}</p>
-            </div>
-            <h2 className="text-5xl md:text-6xl font-bold tracking-tight">
-              {formatCurrency(results.monthlyPayment).replace('€', '')}
-              <span className="text-2xl md:text-3xl font-normal opacity-80">€</span>
+            <p className="eyebrow">{t('results.monthly')}</p>
+            <h2 className="mt-3 font-display text-7xl leading-none tracking-tight tabular-nums md:text-8xl lg:text-9xl">
+              {formatCurrency(monthly).replace('€', '').trim()}
+              <span className="ml-2 font-sans text-2xl text-paper/50">{t('results.perMonth')}</span>
             </h2>
-            <div className="mt-4 flex flex-wrap gap-3">
-              <span className="bg-indigo-500/50 px-3 py-1 rounded-full text-sm backdrop-blur-sm border border-indigo-400/30">
-                {t('results.apr')}: {(results.effectiveRate + 0.2).toFixed(2)}%
-              </span>
-              <span className="bg-indigo-500/50 px-3 py-1 rounded-full text-sm backdrop-blur-sm border border-indigo-400/30">
-                {t('results.tin')}: {results.effectiveRate.toFixed(2)}%
-              </span>
+            <div className="mt-6 flex flex-wrap gap-2">
+              <span className="chip">{t('results.apr')} {(results.effectiveRate + 0.2).toFixed(2)}%</span>
+              <span className="chip">{t('results.tin')} {results.effectiveRate.toFixed(2)}%</span>
             </div>
           </div>
-          <div className="text-right flex flex-col items-end gap-4">
-             <button 
-                onClick={saveOffer}
-                className="flex items-center gap-2 bg-white/20 hover:bg-white/30 text-white px-4 py-2 rounded-xl text-sm font-bold backdrop-blur-sm transition-all border border-white/10"
-             >
-               <Save size={16} />
-               {t('results.save')}
-             </button>
-             <div>
-               <div className="text-indigo-200 text-sm mb-1">{t('results.totalRepay')}</div>
-               <div className="text-2xl font-semibold">
-                 {formatCurrency(results.monthlyPayment * data.years * 12)}
-               </div>
-             </div>
+          <div className="flex flex-col gap-6 md:items-end md:text-right">
+            <button
+              onClick={saveOffer}
+              className="group flex items-center gap-2 self-start rounded-full bg-paper px-5 py-2.5 text-sm font-semibold text-ink transition-all hover:shadow-[0_0_32px_rgba(165,180,252,.5)] md:self-end"
+            >
+              {t('results.save')}
+              <ArrowUpRight size={16} className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            </button>
+            <div>
+              <div className="eyebrow">{t('results.totalRepay')}</div>
+              <div className="mt-1 font-display text-4xl">
+                {formatCurrency(results.monthlyPayment * data.years * 12)}
+              </div>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Comparator (Placed here for high visibility) */}
       {savedOffers && savedOffers.length > 0 && (
         <div className="animate-fade-in-up">
           <ComparatorSection savedOffers={savedOffers} removeOffer={removeOffer} />
         </div>
       )}
 
-      {/* Expenses Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Breakdown Panel */}
-        <div className="bg-white rounded-3xl p-6 shadow-lg border border-slate-100">
-           <h3 className="text-lg font-bold text-slate-800 mb-6 flex items-center gap-2">
-             <Banknote size={20} className="text-slate-400" />
-             {t('results.expensesBreakdown')}
-           </h3>
-           <div className="space-y-4">
-             <ExpenseRow 
-                icon={<Building2 size={16} />} 
-                label={t('results.itp')} 
-                value={results.expenses.itp} 
-                color="bg-blue-100 text-blue-600"
-             />
-             <ExpenseRow 
-                icon={<Landmark size={16} />} 
-                label={t('results.notary')} 
-                value={results.expenses.notary} 
-                color="bg-amber-100 text-amber-600"
-             />
-             <ExpenseRow 
-                icon={<FileText size={16} />} 
-                label={t('results.registry')} 
-                value={results.expenses.registry} 
-                color="bg-purple-100 text-purple-600"
-             />
-              <ExpenseRow 
-                icon={<Briefcase size={16} />} 
-                label={t('results.management')} 
-                value={results.expenses.management} 
-                color="bg-slate-100 text-slate-600"
-             />
-             <div className="border-t border-slate-100 pt-3 flex justify-between items-center mt-2">
-               <span className="font-semibold text-slate-600">{t('results.totalExpenses')}</span>
-               <span className="font-bold text-slate-800">{formatCurrency(results.expenses.total)}</span>
-             </div>
-           </div>
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div className="panel p-6 md:p-8">
+          <h3 className="eyebrow mb-6">{t('results.expensesBreakdown')}</h3>
+          <dl className="space-y-4">
+            {expenses.map(([label, value]) => (
+              <div key={label} className="flex items-baseline gap-3 text-sm">
+                <dt className="text-paper/70">{label}</dt>
+                <span aria-hidden className="flex-1 border-b border-dotted border-white/15" />
+                <dd className="font-mono text-paper">{formatCurrency(value)}</dd>
+              </div>
+            ))}
+            <div className="flex items-baseline justify-between border-t border-white/10 pt-4">
+              <dt className="text-sm font-medium">{t('results.totalExpenses')}</dt>
+              <dd className="font-display text-3xl">{formatCurrency(results.expenses.total)}</dd>
+            </div>
+          </dl>
         </div>
 
-        {/* Funds Summary */}
-        <div className="bg-white rounded-3xl p-6 shadow-lg border border-slate-100 flex flex-col justify-center">
-            <h3 className="text-lg font-bold text-slate-800 mb-6">{t('results.needTotal')}</h3>
-            <div className="space-y-6">
-              <div className="flex justify-between items-center text-slate-500">
-                <span>{t('results.downPayment')}</span>
-                <span>{formatCurrency(data.savings)}</span>
-              </div>
-              <div className="flex justify-between items-center text-slate-500">
-                <span>{t('results.expensesTaxes')}</span>
-                <span>{formatCurrency(results.expenses.total)}</span>
-              </div>
-              <div className="p-4 bg-slate-50 rounded-2xl flex justify-between items-center border border-slate-100">
-                 <span className="font-bold text-slate-700">{t('results.savingsNeeded')}</span>
-                 <span className="font-bold text-xl text-indigo-600">
-                    {formatCurrency(data.savings + results.expenses.total)}
-                 </span>
-              </div>
-              <p className="text-xs text-slate-400 text-center">
-                {t('results.disclaimer')}
-              </p>
+        <div className="panel flex flex-col justify-between p-6 md:p-8">
+          <h3 className="eyebrow mb-6">{t('results.needTotal')}</h3>
+          <dl className="space-y-4 text-sm">
+            <div className="flex justify-between text-paper/70">
+              <dt>{t('results.downPayment')}</dt>
+              <dd className="font-mono">{formatCurrency(data.savings)}</dd>
             </div>
+            <div className="flex justify-between text-paper/70">
+              <dt>{t('results.expensesTaxes')}</dt>
+              <dd className="font-mono">{formatCurrency(results.expenses.total)}</dd>
+            </div>
+            <div className="flex items-baseline justify-between border-t border-white/10 pt-4">
+              <dt className="font-medium">{t('results.savingsNeeded')}</dt>
+              <dd className="font-display text-4xl text-accent">{formatCurrency(data.savings + results.expenses.total)}</dd>
+            </div>
+          </dl>
+          <p className="mt-6 font-mono text-[11px] text-paper/40">{t('results.disclaimer')}</p>
         </div>
       </div>
 
-      {/* Charts Grid */}
-      <div className="grid grid-cols-1 gap-8">
-        {/* Balance Chart */}
-        <div className="bg-white rounded-3xl p-6 shadow-lg border border-slate-100">
-          <h3 className="text-lg font-bold text-slate-800 mb-6">{t('results.debtEvolution')}</h3>
-          <div className="h-[400px] w-full">
-             <Line data={chartData} options={chartOptions} />
-          </div>
+      <div className="panel p-6 md:p-8">
+        <h3 className="eyebrow mb-6">{t('results.debtEvolution')}</h3>
+        <div className="h-[340px] w-full">
+          <Line data={chartData} options={chartOptions} />
         </div>
+      </div>
 
-        {/* Interest vs Principal Chart (New) */}
-        <div className="bg-white rounded-3xl p-6 shadow-lg border border-slate-100">
-          <h3 className="text-lg font-bold text-slate-800 mb-6">{t('results.interestVsPrincipal')}</h3>
-          <div className="h-[400px] w-full">
-             <Bar data={breakdownData} options={barOptions} />
-          </div>
+      <div className="panel p-6 md:p-8">
+        <h3 className="eyebrow mb-6">{t('results.interestVsPrincipal')}</h3>
+        <div className="h-[340px] w-full">
+          <Bar data={breakdownData} options={barOptions} />
         </div>
       </div>
     </div>
   );
 };
-
-const ExpenseRow = ({ icon, label, value, color }) => {
-  const { formatCurrency } = useLanguage();
-  return (
-    <div className="flex justify-between items-center">
-      <div className="flex items-center gap-3">
-        <div className={clsx("p-1.5 rounded-lg", color)}>
-          {icon}
-        </div>
-        <span className="text-sm font-medium text-slate-600">{label}</span>
-      </div>
-      <span className="font-semibold text-slate-700">{formatCurrency(value)}</span>
-    </div>
-  )
-}
 
 export default ResultsSection;
